@@ -1,36 +1,88 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Wall Calendar — Interactive Planner
+
+A production-grade, interactive wall calendar web app with realistic 3D effects, drag-to-select range planning, and dynamic color themes.
 
 ## Getting Started
 
-First, run the development server:
-
 ```bash
+# Install dependencies
+npm install
+
+# Start dev server
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+## Tech Stack
 
-## Learn More
+| Layer | Technology |
+|---|---|
+| Framework | **Next.js 16** (App Router) |
+| Language | **TypeScript** |
+| Styling | **Tailwind CSS v4** |
+| Animation | **Framer Motion** |
+| State | **Zustand** with `persist` middleware |
+| Dates | **date-fns** |
+| Icons | **Lucide React** |
 
-To learn more about Next.js, take a look at the following resources:
+## Features
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+### 🎨 Dynamic Color Extraction
+The accent color is extracted from the hero image using the **Canvas API**. When a month changes or a custom image is uploaded, we:
+1. Draw the image to an offscreen canvas
+2. Sample a 50×50 pixel region from the center
+3. Average the RGB values and convert to HSL
+4. Adjust saturation (≥50%) and lightness (45–55%) for vibrancy
+5. Apply the color to: selected day circles, range highlight bands, weekend text, and the plan card
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+This is implemented in `utils/colorUtils.ts` → `extractDominantColor()` and consumed via the `useDominantColor` hook.
 
-## Deploy on Vercel
+### 📅 Drag-to-Select Range
+The signature interaction: click and drag across days to select a date range.
+- Uses `mousedown`/`mousemove`/`mouseup` on the grid container
+- Each `DayCell` has a `data-date` attribute — the handler reads `event.target.closest('[data-date]')` to identify the day
+- Touch support: tap-tap selection (first tap = start, second tap = end)
+- The selected range renders as a **flowing highlight band** with rounded caps on start/end
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Implemented in `hooks/useDragSelection.ts`.
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+### 🧊 3D Mouse Tilt
+On desktop, the calendar card responds to mouse position with a live 3D tilt:
+- `useSpring` from Framer Motion drives `rotateX` and `rotateY` values
+- Mouse position is normalized to ±0.5 from center and mapped to ±4 degrees
+- On `mouseleave`, springs return to 0 for a smooth snap-back
+- Disabled on mobile for performance and touch usability
+
+Implemented in `hooks/useMouseTilt.ts`.
+
+### 🌙 Dark Mode
+Toggle between light (warm paper `#FAF8F5`) and dark (`#141414`) themes. Colors defined as CSS custom properties in `globals.css` and toggled via `data-theme` attribute.
+
+### 💾 Persistence
+Plans are saved to `localStorage` via Zustand's `persist` middleware under the key `wall-calendar-plans`. The store partializes to only persist: plans, theme, accent color, and current date.
+
+## Architecture
+
+```
+components/
+  CalendarApp.tsx             ← Root: 3D wrapper, panels
+  SpiralBinding.tsx           ← CSS metallic rings
+  ThemeToggle.tsx              ← Sun/Moon toggle
+  HeroPanel/HeroPanel.tsx     ← Image + overlay + nav
+  CalendarGrid/
+    CalendarGrid.tsx          ← Grid + page flip
+    DayCell.tsx               ← Individual cell
+    WeekdayHeader.tsx         ← MON-SUN header
+    RangeHighlight.tsx        ← Flowing band renderer
+  PlansPanel/
+    PlansPanel.tsx            ← Lined notepad panel
+    PlanCard.tsx              ← Plan creation form
+    PlanEntry.tsx             ← Saved plan row
+
+store/useCalendarStore.ts     ← Zustand + persist
+hooks/                        ← useMouseTilt, useDominantColor, useDragSelection
+data/                         ← defaultImages, holidays
+utils/                        ← dateUtils, colorUtils
+```
