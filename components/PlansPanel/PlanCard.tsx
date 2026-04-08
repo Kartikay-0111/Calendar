@@ -27,7 +27,7 @@ export default function PlanCard() {
 
     const [label, setLabel] = useState("");
     const [note, setNote] = useState("");
-    const [color, setColor] = useState(accentColor);
+    const [selectedColor, setSelectedColor] = useState<string | null>(null);
     const inputRef = useRef<HTMLInputElement>(null);
 
     const isOpen =
@@ -36,11 +36,12 @@ export default function PlanCard() {
     // Focus input when panel opens
     useEffect(() => {
         if (isOpen) {
-            setColor(accentColor);
             const t = setTimeout(() => inputRef.current?.focus(), 300);
             return () => clearTimeout(t);
         }
-    }, [isOpen, accentColor]);
+    }, [isOpen]);
+
+    const color = selectedColor ?? accentColor;
 
     // Escape key cancels
     useEffect(() => {
@@ -188,7 +189,7 @@ export default function PlanCard() {
                                     {COLOR_SWATCHES.map((c) => (
                                         <button
                                             key={c}
-                                            onClick={() => setColor(c)}
+                                            onClick={() => setSelectedColor(c)}
                                             className="w-7 h-7 rounded-full transition-transform hover:scale-110 active:scale-95 flex items-center justify-center"
                                             style={{
                                                 backgroundColor: c,

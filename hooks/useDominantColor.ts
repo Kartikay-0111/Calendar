@@ -11,26 +11,28 @@ export function useDominantColor(
     imageUrl: string | undefined,
     defaultColor: string = "#2D6BE4"
 ): string {
-    const [color, setColor] = useState(defaultColor);
+    const [extractedColorByUrl, setExtractedColorByUrl] = useState<{
+        url: string;
+        color: string;
+    } | null>(null);
 
     useEffect(() => {
-        if (!imageUrl) {
-            setColor(defaultColor);
-            return;
-        }
+        if (!imageUrl) return;
 
         let cancelled = false;
 
         extractDominantColor(imageUrl).then((extracted) => {
             if (!cancelled) {
-                setColor(extracted);
+                setExtractedColorByUrl({ url: imageUrl, color: extracted });
             }
         });
 
         return () => {
             cancelled = true;
         };
-    }, [imageUrl, defaultColor]);
+    }, [imageUrl]);
 
-    return color;
+    if (!imageUrl) return defaultColor;
+    if (extractedColorByUrl?.url === imageUrl) return extractedColorByUrl.color;
+    return defaultColor;
 }

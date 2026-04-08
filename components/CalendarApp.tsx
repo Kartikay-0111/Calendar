@@ -16,12 +16,12 @@ export default function CalendarApp() {
     const { theme, goToNextMonth, goToPrevMonth } = useCalendarStore();
     const { ref: tiltRef, rotateX, rotateY, onMouseMove: onTiltMove, onMouseLeave: onTiltLeave } = useMouseTilt(3);
     const [isMobile, setIsMobile] = useState(false);
-    const [mounted, setMounted] = useState(false);
 
     // --- Page flip state ---
     const pageRef = useRef<HTMLDivElement>(null);
     const [flipProgress, setFlipProgress] = useState(0);
     const [isFlipping, setIsFlipping] = useState(false);
+    const [isDragging, setIsDragging] = useState(false);
     const [cornerHover, setCornerHover] = useState<"left" | "right" | null>(null);
     const dragStartRef = useRef<{ x: number; y: number } | null>(null);
     const isDraggingRef = useRef(false);
@@ -30,7 +30,6 @@ export default function CalendarApp() {
     const FLIP_THRESHOLD = 0.3;
 
     useEffect(() => {
-        setMounted(true);
         const check = () => setIsMobile(window.innerWidth < 768);
         check();
         window.addEventListener("resize", check);
@@ -56,6 +55,7 @@ export default function CalendarApp() {
         if (!isRight && !isLeft) return;
 
         isDraggingRef.current = true;
+        setIsDragging(true);
         dragStartRef.current = { x: e.clientX, y: e.clientY };
         flipDirRef.current = isRight ? "next" : "prev";
         setFlipProgress(0);
@@ -86,6 +86,7 @@ export default function CalendarApp() {
     const handlePointerUp = useCallback(() => {
         if (!isDraggingRef.current) return;
         isDraggingRef.current = false;
+        setIsDragging(false);
 
         if (flipProgress >= FLIP_THRESHOLD) {
             setIsFlipping(true);
@@ -108,15 +109,6 @@ export default function CalendarApp() {
             handlePointerUp();
         }
     }, [handlePointerUp]);
-
-    if (!mounted) {
-        return (
-            <div className="min-h-screen flex items-center justify-center p-6 wall-bg">
-                <div className="w-full max-w-[580px] aspect-[3/4] rounded-sm"
-                    style={{ backgroundColor: "var(--color-paper)" }} />
-            </div>
-        );
-    }
 
     // The whole page curls upward from the bottom
     const curlAngle = flipProgress * -120; // up to 120deg fold  
@@ -178,7 +170,7 @@ export default function CalendarApp() {
                                 backgroundColor: "var(--color-paper)",
                                 transformOrigin: "top center",
                                 transform: `rotateX(${curlAngle}deg)`,
-                                transition: !isDraggingRef.current ? "transform 0.5s cubic-bezier(0.23, 1, 0.32, 1)" : "none",
+                                transition: !isDragging ? "transform 0.5s cubic-bezier(0.23, 1, 0.32, 1)" : "none",
                                 backfaceVisibility: "hidden",
                                 boxShadow: `
                                     0 25px 60px var(--color-shadow),

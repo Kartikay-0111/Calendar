@@ -32,7 +32,7 @@ export function usePageFlip() {
 
     const getRelativePos = (clientX: number, clientY: number) => {
         const rect = containerRef.current?.getBoundingClientRect();
-        if (!rect) return { x: 0, y: 0, width: rect?.width ?? 1 };
+        if (!rect) return { x: 0, y: 0, width: 1 };
         return {
             x: clientX - rect.left,
             y: clientY - rect.top,
